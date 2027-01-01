@@ -51,7 +51,7 @@ li.done .acts button{background:var(--blue);color:#fff;box-shadow:none}
 .side{overflow:auto;padding-bottom:100px;grid-column:1;grid-row:1/-1;min-height:0}.mapwrap{grid-column:2;grid-row:1/-1;height:auto;margin:20px 20px 20px 4px}
 .bar{width:440px;right:auto}}
 @media(min-width:900px){main{display:grid;grid-template-columns:440px 1fr;grid-template-rows:auto 1fr}header{grid-column:1;grid-row:1}.side{grid-row:2;overflow:auto}.mapwrap{grid-row:1/3}}
-#perm{margin:18px 20px 0;padding:14px 16px;background:var(--soft);box-shadow:0 0 0 1.5px var(--blue) inset;border-radius:14px;text-align:center}#perm p{margin:0 0 10px}#perm[hidden]{display:none}
+#perm{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1000;max-width:420px;box-shadow:-4px 6px 16px #0003;padding:14px 16px;background:var(--soft);border:1.5px solid var(--blue);border-radius:14px;text-align:center}#perm p{margin:0 0 10px}#perm[hidden]{display:none}
 </style></head><body>
 <main>
 <header>
@@ -60,13 +60,13 @@ li.done .acts button{background:var(--blue);color:#fff;box-shadow:none}
 </header>
 <div class="mapwrap"><div id="map"></div><button id="me" aria-label="ตำแหน่งฉัน"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f45d6" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
 <div class="side">
-<div id="perm" hidden><p id="permtext"></p><button id="ask">อนุญาตตำแหน่ง</button> <button id="copy">คัดลอกลิงก์</button></div>
 <div id="stats"><div><b id="dist">0.00</b><span>กม. ที่เดินแล้ว</span></div><div><b id="time">00:00</b><span>เวลาที่บันทึก</span></div><div><b id="left">-</b><span>ถึงจุดถัดไป</span></div></div>
 <p id="msg">กดเริ่ม แล้วอนุญาตตำแหน่ง<br>เปิดหน้านี้ค้างไว้ระหว่างเดิน</p>
 <ol id="list"></ol>
 <div class="tools"><button id="gpx">โหลด GPX</button><button id="reset">ล้างข้อมูล</button></div>
 </div>
 </main>
+<div id="perm" hidden><p id="permtext"></p><button id="ask">ลองอีกครั้ง</button> <button id="copy">คัดลอกลิงก์</button> <button id="close">ปิด</button></div>
 <div class="bar"><button id="go">เริ่มบันทึก</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -107,7 +107,7 @@ function list(){
   $('list').appendChild(li);
  });
 }
-function onPos(g){
+function onPos(g){panel('');
  const c=g.coords,ll=[c.latitude,c.longitude],acc=c.accuracy,t=g.timestamp;pos=ll;
  if(!dot){halo=L.circle(ll,{radius:acc,weight:1,color:'#1f45d6',fillOpacity:.08}).addTo(map);dot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1f45d6',fillOpacity:1}).addTo(map);if(watch!==null){follow=true;map.setView(ll,17)}}
  dot.setLatLng(ll);halo.setLatLng(ll).setRadius(acc);if(follow)map.panTo(ll);
@@ -128,7 +128,7 @@ function onPos(g){
  }
  draw();
 }
-function onErr(e){setTimeout(()=>{$('perm').hidden=false;$('permtext').textContent=$('msg').textContent});$('msg').textContent=e.code===1?'ยังไม่ได้อนุญาตตำแหน่ง: เปิดสิทธิ์ Location ให้เบราว์เซอร์ แล้วเปิดด้วย Safari หรือ Chrome (ไม่ใช่เบราว์เซอร์ใน Discord)':'หาตำแหน่งไม่ได้ ลองออกที่โล่ง';if(e.code===1&&watch!==null)stop()}
+function onErr(e){panel(why(e));if(e.code===1&&watch!==null)stop()}
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&watch!==null)wake()});
 const opt={enableHighAccuracy:true,maximumAge:0,timeout:20000};
@@ -147,14 +147,22 @@ window.addEventListener('pagehide',()=>{if(watch!==null){S.ms+=Date.now()-t0;t0=
 list();draw();
 const ua=navigator.userAgent,inApp=/Discord|Line\/|FBAN|FBAV|Instagram|TikTok|; wv\)/i.test(ua),ios=/iPhone|iPad/.test(ua);
 const fix=ios?'iPhone: ตั้งค่า > ความเป็นส่วนตัวและความปลอดภัย > บริการหาตำแหน่งที่ตั้ง เปิดไว้ และที่ "เว็บไซต์ Safari" เลือก "ขณะใช้แอป" + เปิด "ตำแหน่งที่แน่นอน" แล้วรีโหลด':'แตะไอคอนข้าง URL > สิทธิ์ > ตำแหน่ง > อนุญาต และเปิด GPS ของเครื่อง แล้วรีโหลด';
-const panel=t=>{$('perm').hidden=!t;$('permtext').textContent=t||''};
-function ask(){
- if(!navigator.geolocation){panel('เบราว์เซอร์นี้ไม่รองรับตำแหน่ง เปิดลิงก์ใน Safari หรือ Chrome');return}
- panel(inApp?'ถ้าไม่มีหน้าต่างขออนุญาตขึ้นมา ให้คัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome':'กำลังขอตำแหน่ง… ถ้ามีหน้าต่างถาม กด "อนุญาต"');
- navigator.geolocation.getCurrentPosition(g=>{panel('');follow=true;onPos(g);map.setView(pos,17);if(watch===null)$('msg').textContent=`เจอตำแหน่งแล้ว (±${Math.round(g.coords.accuracy)} ม.) กดเริ่มบันทึกเมื่อออกเดิน`},
-  e=>panel((e.code===1?'ตำแหน่งถูกปิดกั้นอยู่ '+fix:e.code===3?'หาตำแหน่งไม่ทันเวลา ลองออกที่โล่งแล้วกดอีกครั้ง':'เครื่องหาตำแหน่งไม่ได้ เช็กว่าเปิด GPS แล้ว')+` (รหัส ${e.code})`),opt);
+const panel=t=>{clearTimeout(wd);$('perm').hidden=!t;$('permtext').textContent=t||''};
+let wd;
+const why=e=>(e.code===1?'⚠️ Permission denied: ตำแหน่งถูกปิดกั้น '+fix:e.code===3?'⚠️ หาตำแหน่งไม่ทันเวลา ลองออกที่โล่งแล้วกดอีกครั้ง':'⚠️ เครื่องหาตำแหน่งไม่ได้ เช็กว่าเปิด GPS แล้ว')+` (รหัส ${e.code})`;
+// called only from a tap: always shows something, even if the browser never answers
+function asking(){
+ if(!navigator.geolocation){panel('⚠️ เบราว์เซอร์นี้ไม่รองรับตำแหน่ง เปิดลิงก์ใน Safari หรือ Chrome');return false}
+ panel('กำลังขอตำแหน่ง… ถ้ามีหน้าต่างถาม กด "อนุญาต"');
+ wd=setTimeout(()=>panel('⚠️ ยังไม่ได้ตำแหน่ง และอาจไม่มีหน้าต่างขออนุญาตขึ้น '+(inApp?'ให้คัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome':fix)),7000);
+ return true;
 }
-$('ask').onclick=ask;
-$('copy').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>$('copy').textContent='คัดลอกแล้ว',()=>prompt('คัดลอกลิงก์',location.href));
-ask();
+function locate(){
+ if(!asking())return;
+ navigator.geolocation.getCurrentPosition(g=>{panel('');follow=true;onPos(g);map.setView(pos,17);if(watch===null)$('msg').textContent=`เจอตำแหน่งแล้ว (±${Math.round(g.coords.accuracy)} ม.) กดเริ่มบันทึกเมื่อออกเดิน`},e=>panel(why(e)),opt);
+}
+$('me').onclick=()=>{if(pos){panel('');follow=true;map.setView(pos,17)}else locate()};
+$('ask').onclick=()=>watch===null?locate():(asking(),navigator.geolocation.getCurrentPosition(()=>panel(''),e=>panel(why(e)),opt));
+$('go').onclick=()=>{if(watch!==null){panel('');stop();return}if(asking())start()};
+$('close').onclick=()=>panel('');
 </script></body></html>
