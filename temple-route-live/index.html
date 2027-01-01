@@ -1,0 +1,104 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>ทริปไหว้พระ 4 ที่ · Live map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px system-ui,sans-serif;color:#1d1b16;background:#faf8f3}
+body{display:flex;flex-direction:column;height:100dvh}
+#map{flex:1;min-height:42%}
+#panel{max-height:55%;overflow:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ddd6c8}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:8px}
+#stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+button,a.btn{font:inherit;border:1px solid #c9c1af;background:#fff;color:inherit;border-radius:10px;padding:9px 12px;text-decoration:none;min-height:40px}
+#go{background:#b4452b;border-color:#b4452b;color:#fff;font-weight:600;flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#msg{font-size:12.5px;color:#6c6557;margin:8px 0}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #e8e2d5}
+li .t{flex:1;min-width:0}li small{display:block;color:#6c6557}
+li.done b{color:#2f7d4a}li.next b{color:#b4452b}
+.pin{width:26px;height:26px;border-radius:50%;background:#b4452b;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-weight:700;box-shadow:0 1px 4px #0006}
+.pin.done{background:#2f7d4a}
+</style></head><body>
+<div id="map"></div>
+<div id="panel">
+ <div id="stats"><div><b id="dist">0.00</b>กม. ที่เดิน</div><div><b id="time">00:00</b>เวลาบันทึก</div><div><b id="left">-</b>ถึงจุดถัดไป</div></div>
+ <div class="row"><button id="go">▶ เริ่มบันทึก</button><button id="me">◎ ตำแหน่งฉัน</button><button id="gpx">GPX</button><button id="reset">ล้าง</button></div>
+ <div id="msg">กดเริ่ม แล้วอนุญาตตำแหน่ง · เปิดหน้านี้ค้างไว้ ถ้าปิดจอหรือสลับแอปจะหยุดเก็บเส้นทาง</div>
+ <ol id="list"></ol>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const D={"stops": [{"n": "ศาลหลักเมือง", "ll": [13.75256, 100.49403], "note": "จุดเริ่ม · 06:30–18:30", "r": 70}, {"n": "กินข้าว · แพร่งภูธร", "ll": [13.75185, 100.4972], "note": "บะหมี่แพร่งภูธร / ไทยทำ · ปีใหม่อาจปิด โทรเช็กก่อน", "r": 70}, {"n": "วัดโพธิ์", "ll": [13.74635, 100.49274], "note": "08:00–19:30", "r": 110}, {"n": "วัดอรุณ", "ll": [13.74382, 100.4887], "note": "ข้ามเรือจากท่าเตียน · 08:00–18:00", "r": 110}, {"n": "วัดหงส์รัตนาราม", "ll": [13.73942, 100.48778], "note": "จุดสุดท้าย", "r": 90}], "legs": [{"pts": [[13.752426, 100.494035], [13.752463, 100.495149], [13.752493, 100.495786], [13.752513, 100.495817], [13.752546, 100.495828], [13.752551, 100.495907], [13.752556, 100.495985], [13.752453, 100.496008], [13.752402, 100.496011], [13.752395, 100.496028], [13.752352, 100.496179], [13.752353, 100.496215], [13.752421, 100.496206], [13.752426, 100.496256], [13.752358, 100.496268], [13.75181, 100.496333], [13.751824, 100.496458], [13.75185, 100.496724], [13.751869, 100.496921], [13.751843, 100.496923], [13.751843, 100.49693], [13.751833, 100.496953], [13.751818, 100.496975], [13.75182, 100.497014], [13.751822, 100.497048], [13.751772, 100.497054], [13.751752, 100.497093], [13.751763, 100.497209]], "m": 440, "to": 1, "mode": "walk"}, {"pts": [[13.751763, 100.497209], [13.751752, 100.497093], [13.751772, 100.497054], [13.751822, 100.497048], [13.75182, 100.497014], [13.751818, 100.496975], [13.751833, 100.496953], [13.751843, 100.49693], [13.751843, 100.496923], [13.75183, 100.496793], [13.751827, 100.496758], [13.751799, 100.496466], [13.751747, 100.496411], [13.751552, 100.496435], [13.751431, 100.496448], [13.751425, 100.49638], [13.751421, 100.496324], [13.751403, 100.496327], [13.751364, 100.496319], [13.751354, 100.496302], [13.751336, 100.49615], [13.751338, 100.496143], [13.751329, 100.496091], [13.75132, 100.496034], [13.751316, 100.49599], [13.751251, 100.495995], [13.751179, 100.496], [13.751176, 100.496014], [13.75115, 100.496044], [13.751124, 100.496055], [13.750632, 100.496068], [13.750072, 100.496076], [13.749915, 100.496078], [13.749881, 100.496079], [13.749503, 100.496076], [13.748338, 100.496064], [13.74746, 100.496051], [13.747422, 100.496027], [13.74741, 100.496011], [13.747395, 100.495993], [13.747394, 100.49598], [13.747312, 100.49598], [13.747234, 100.495979], [13.74724, 100.495438], [13.747297, 100.494558], [13.747297, 100.494543], [13.747296, 100.494515], [13.747249, 100.494466], [13.747096, 100.494307], [13.747064, 100.494293], [13.747051, 100.494295], [13.747044, 100.494201], [13.747041, 100.494166], [13.747038, 100.494122], [13.747072, 100.494117], [13.747072, 100.494071], [13.747053, 100.493964], [13.747026, 100.493845], [13.747122, 100.493636], [13.747136, 100.493604], [13.747175, 100.493511], [13.747164, 100.493453], [13.747136, 100.493314], [13.747097, 100.493104], [13.747082, 100.493111], [13.74699, 100.49314], [13.746851, 100.493185], [13.746783, 100.493206], [13.746753, 100.493215], [13.746667, 100.492923], [13.746465, 100.492986], [13.746457, 100.492957], [13.746431, 100.492869], [13.746385, 100.492718], [13.746347, 100.49273]], "m": 1108, "to": 2, "mode": "walk"}, {"pts": [[13.746347, 100.49273], [13.746385, 100.492718], [13.746364, 100.492645], [13.746347, 100.492588], [13.74653, 100.492523], [13.746559, 100.492494], [13.746628, 100.492428], [13.746624, 100.492368], [13.746621, 100.492341], [13.746614, 100.492291], [13.746587, 100.492199], [13.746531, 100.49201], [13.746528, 100.492002], [13.746509, 100.49195], [13.746364, 100.491573], [13.746336, 100.491499], [13.746467, 100.491447], [13.746447, 100.491396], [13.746437, 100.49137], [13.746393, 100.491262], [13.746383, 100.491252], [13.746534, 100.491151], [13.746502, 100.491094], [13.746471, 100.49104], [13.74656, 100.490763], [13.74646, 100.490589], [13.746396, 100.490467], [13.74634, 100.49036], [13.746272, 100.490397], [13.746188, 100.490242], [13.746109, 100.490098], [13.746082, 100.490113], [13.746046, 100.490134], [13.745979, 100.49001]], "m": 384, "to": 3, "mode": "walk"}, {"pts": [[13.74598, 100.49001], [13.74497, 100.48921]], "m": 130, "to": 3, "mode": "ferry"}, {"pts": [[13.744969, 100.489207], [13.744966, 100.489208], [13.744908, 100.489065], [13.74489, 100.489008], [13.744876, 100.488965], [13.744862, 100.488924], [13.744835, 100.488933], [13.744639, 100.488998], [13.744603, 100.48901], [13.744631, 100.489102], [13.744533, 100.489133], [13.744374, 100.489183], [13.744305, 100.489205], [13.744194, 100.489243], [13.744231, 100.489343], [13.744028, 100.489432], [13.744002, 100.48935], [13.743956, 100.489203], [13.743932, 100.489134], [13.743898, 100.489146], [13.74388, 100.489094], [13.743873, 100.489073], [13.74386, 100.489033], [13.743895, 100.488949], [13.743877, 100.488892], [13.743864, 100.488847], [13.743849, 100.488802], [13.743825, 100.488732], [13.743808, 100.488722]], "m": 248, "to": 3, "mode": "walk"}, {"pts": [[13.743808, 100.488722], [13.743755, 100.488692], [13.74374, 100.488648], [13.743733, 100.488627], [13.743725, 100.488599], [13.743764, 100.488586], [13.743747, 100.488526], [13.743739, 100.488498], [13.743699, 100.488512], [13.74362, 100.488284], [13.743518, 100.487991], [13.743404, 100.48765], [13.743349, 100.487486], [13.74275, 100.487787], [13.742529, 100.487904], [13.742457, 100.48791], [13.742403, 100.487883], [13.74237, 100.487835], [13.742327, 100.487757], [13.742257, 100.487636], [13.7422, 100.487537], [13.742147, 100.487447], [13.742132, 100.487425], [13.74198, 100.48707], [13.741959, 100.48704], [13.741197, 100.487091], [13.740711, 100.487178], [13.740636, 100.486995], [13.740602, 100.486952], [13.740564, 100.486953], [13.740472, 100.48701], [13.740207, 100.487173], [13.740106, 100.487237], [13.73977, 100.48745], [13.739393, 100.487743]], "m": 700, "to": 4, "mode": "walk"}]};
+const KEY='temple-route-v1',$=id=>document.getElementById(id);
+const fresh=()=>({segs:[],m:0,ms:0,done:D.stops.map(()=>null)});
+let S=fresh();try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.done)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const map=L.map('map',{zoomControl:false});
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+D.legs.forEach(l=>L.polyline(l.pts,l.mode==='ferry'?{color:'#1f6fb2',weight:5,dashArray:'6 8'}:{color:'#b4452b',weight:5,opacity:.75}).addTo(map));
+const all=L.latLngBounds(D.legs.flatMap(l=>l.pts));map.fitBounds(all,{padding:[24,24]});
+const icon=i=>L.divIcon({className:'',html:`<div class="pin ${S.done[i]?'done':''}">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
+const marks=D.stops.map((s,i)=>L.marker(s.ll,{icon:icon(i)}).addTo(map).bindPopup(s.n));
+const trail=L.polyline(S.segs,{color:'#1a8f5a',weight:6}).addTo(map);
+let dot,ring,pos=null,watch=null,last=null,t0=0,lock=null,follow=false;
+const next=()=>S.done.findIndex(x=>!x);
+const fmtM=m=>m<1000?Math.round(m)+' ม.':(m/1000).toFixed(1)+' กม.';
+function draw(){
+ $('dist').textContent=(S.m/1000).toFixed(2);
+ const sec=Math.floor((S.ms+(watch!==null?Date.now()-t0:0))/1000),h=Math.floor(sec/3600),p=n=>String(n).padStart(2,'0');
+ $('time').textContent=(h?h+':':'')+p(Math.floor(sec/60)%60)+':'+p(sec%60);
+ const n=next();$('left').textContent=n<0?'ครบ ✓':pos?fmtM(map.distance(pos,D.stops[n].ll)):'-';
+}
+function list(){
+ const n=next();$('list').innerHTML='';
+ D.stops.forEach((s,i)=>{
+  const li=document.createElement('li');li.className=S.done[i]?'done':i===n?'next':'';
+  const at=S.done[i]?' · เช็กอิน '+new Date(S.done[i]).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
+  li.innerHTML=`<div class="t"><b>${i+1}. ${s.n}</b><small>${s.note}${at}</small></div>
+  <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.ll}&travelmode=walking">นำทาง</a>
+  <button aria-label="เช็กอิน ${s.n}">${S.done[i]?'↺':'✓'}</button>`;
+  li.querySelector('.t').onclick=()=>{follow=false;map.setView(s.ll,18);marks[i].openPopup()};
+  li.querySelector('button').onclick=()=>{S.done[i]=S.done[i]?null:Date.now();save();marks[i].setIcon(icon(i));list();draw()};
+  $('list').appendChild(li);
+ });
+}
+function onPos(g){
+ const c=g.coords,ll=[c.latitude,c.longitude],acc=c.accuracy,t=g.timestamp;pos=ll;
+ if(!dot){ring=L.circle(ll,{radius:acc,weight:1,color:'#1f6fb2',fillOpacity:.08}).addTo(map);dot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1f6fb2',fillOpacity:1}).addTo(map);if(watch!==null){follow=true;map.setView(ll,17)}}
+ dot.setLatLng(ll);ring.setLatLng(ll).setRadius(acc);if(follow)map.panTo(ll);
+ if(watch!==null){
+  if(acc>50){$('msg').textContent=`สัญญาณ GPS อ่อน (±${Math.round(acc)} ม.) ยังไม่เก็บจุดนี้`}
+  else{
+   $('msg').textContent=`กำลังบันทึก · GPS ±${Math.round(acc)} ม.`;
+   const gap=!last||t-last.t>60000;
+   if(gap){S.segs.push([ll]);last={ll,t}}
+   else{const d=map.distance(last.ll,ll),v=d/((t-last.t)/1000||1);
+    if(d>=Math.max(5,acc/2)&&v<15){S.m+=d;S.segs[S.segs.length-1].push(ll);last={ll,t}}
+    else if(d<Math.max(5,acc/2))last.t=t}
+   trail.setLatLngs(S.segs);
+   const n=next();
+   if(n>=0&&map.distance(ll,D.stops[n].ll)<=D.stops[n].r){S.done[n]=Date.now();marks[n].setIcon(icon(n));list();navigator.vibrate&&navigator.vibrate(200)}
+   save();
+  }
+ }
+ draw();
+}
+function onErr(e){$('msg').textContent=e.code===1?'ยังไม่ได้อนุญาตตำแหน่ง: เปิดสิทธิ์ Location ให้เบราว์เซอร์ แล้วเปิดด้วย Safari หรือ Chrome (ไม่ใช่เบราว์เซอร์ใน Discord)':'หาตำแหน่งไม่ได้ ลองออกที่โล่ง';if(e.code===1&&watch!==null)stop()}
+async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&watch!==null)wake()});
+const opt={enableHighAccuracy:true,maximumAge:0,timeout:20000};
+function start(){if(!navigator.geolocation){$('msg').textContent='เบราว์เซอร์นี้ไม่รองรับตำแหน่ง';return}
+ t0=Date.now();last=null;watch=navigator.geolocation.watchPosition(onPos,onErr,opt);follow=true;$('go').textContent='⏸ หยุดพัก';$('msg').textContent='กำลังหาตำแหน่ง…';wake()}
+function stop(){navigator.geolocation.clearWatch(watch);watch=null;S.ms+=Date.now()-t0;save();lock&&lock.release();lock=null;$('go').textContent='▶ บันทึกต่อ';draw()}
+$('go').onclick=()=>watch===null?start():stop();
+$('me').onclick=()=>{if(pos){follow=true;map.setView(pos,17)}else navigator.geolocation.getCurrentPosition(g=>{onPos(g);map.setView(pos,17)},onErr,opt)};
+map.on('dragstart',()=>follow=false);
+$('reset').onclick=()=>{if(!confirm('ล้างเส้นทางที่บันทึกและเช็กอินทั้งหมด?'))return;if(watch!==null)stop();S=fresh();save();trail.setLatLngs([]);marks.forEach((m,i)=>m.setIcon(icon(i)));list();draw();$('go').textContent='▶ เริ่มบันทึก';map.fitBounds(all)};
+$('gpx').onclick=()=>{if(!S.segs.length){$('msg').textContent='ยังไม่มีเส้นทางที่บันทึก';return}
+ const x='<?xml version="1.0"?><gpx version="1.1" creator="temple-route" xmlns="http://www.topografix.com/GPX/1/1"><trk>'+S.segs.map(s=>'<trkseg>'+s.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('')+'</trkseg>').join('')+'</trk></gpx>';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download='temple-route.gpx';a.click()};
+setInterval(()=>{if(watch!==null)draw()},1000);
+window.addEventListener('pagehide',()=>{if(watch!==null){S.ms+=Date.now()-t0;t0=Date.now();save()}});
+list();draw();
+</script></body></html>
